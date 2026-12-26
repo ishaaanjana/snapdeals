@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>snapdeals — Scan Anything &amp; Compare Lowest App Prices</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/app.css?v={{ asset_version | default('1') }}" />
+  </head>
+  <body>
+    <!-- Top Burgundy Announcement Strip (Glint style) -->
+    <div class="announcement-bar">
+      <span id="announcement-text">✦ SCAN ANY PRODUCT — LIVE INDIAN PRICES SORTED LOWEST ON TOP</span>
+      <a href="#scanner-hero" class="announcement-link" id="announcement-cta">Scan now ↗</a>
+    </div>
+
+    <!-- Sticky Warm Ivory Navigation -->
+    <header class="top-nav">
+      <div class="nav-inner">
+        <a href="/" class="brand-wordmark">
+          <span>snapdeals</span>
+          <span class="sparkle-burgundy" aria-hidden="true">✦</span>
+        </a>
+
+        <nav class="editorial-nav" aria-label="Primary navigation">
+          <a href="#scanner-hero" class="ed-nav-link" data-nav="scanner">Scanner</a>
+          <a href="#results-shell" class="ed-nav-link" data-nav="lowest">Lowest deal</a>
+          <a href="#matrix-section" class="ed-nav-link" data-nav="compare">All apps</a>
+        </nav>
+
+        <div class="nav-right-actions">
+          <button type="button" id="theme-toggle-btn" class="btn-editorial-icon" aria-label="Toggle theme">
+            <span id="theme-icon" aria-hidden="true"></span>
+          </button>
+          <button type="button" id="open-settings-btn" class="btn-editorial-ghost">
+            <span>Settings</span>
+            <span id="alert-count-badge" class="nav-new-pill" hidden>0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Full-Bleed Deep Burgundy Studio Hero & Scanner -->
+      <section id="scanner-hero" class="burgundy-hero">
+        <div class="hero-container">
+          <div class="hero-left-col">
+            <div class="hero-eyebrow">
+              <span aria-hidden="true">✦</span>
+              <span id="hero-eyebrow-text">YOUR SMARTEST PRICE COMPANION</span>
+            </div>
+
+            <h1 id="hero-heading">
+              Scan anything.<br />
+              Pay the <span class="gold-text">lowest.</span>
+            </h1>
+
+            <p id="hero-subtitle" class="hero-desc">
+              Shoes, clothes, watches, bags, or gadgets — upload a photo, open your camera, or search. SnapDeals checks 10+ Indian shopping apps and puts the lowest price right at the top.
+            </p>
+
+            <!-- Hero Search Bar -->
+            <search class="hero-search-wrap">
+              <form id="search-form" class="hero-search-form">
+                <label for="product-search-input" class="sr-only">Search any product name, brand, or barcode</label>
+                <input
+                  id="product-search-input"
+                  type="search"
+                  class="hero-search-input"
+                  placeholder="Search Nike shoes, watch, or paste Amazon/Flipkart/AJIO link..."
+                />
+                <button type="submit" id="search-submit-btn" class="btn-gold">
+                  <span>Compare ↗</span>
+                </button>
+              </form>
+            </search>
+
+            <div class="hero-meta-row">
+              <div class="hero-live-pill" role="status" aria-live="polite">
+                <span class="gold-dot" aria-hidden="true"></span>
+                <span id="quick-summary-text">
+                  Upload any photo, snap with camera, or search above to fetch real-time lowest prices.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Wine-Glass Photo & Camera Scanner Pod -->
+          <div class="hero-scanner-col">
+            <div class="circular-stamp" aria-hidden="true">
+              <span>LOWEST</span>
+              <strong>10+ APPS</strong>
+            </div>
+
+            <div class="hero-scanner-pod">
+              <div class="pod-header">
+                <div class="pod-tabs" role="tablist" aria-label="Scan mode">
+                  <button type="button" role="tab" id="tab-upload" aria-selected="true" class="pod-tab is-active" data-tab="upload">
+                    Upload Photo
+                  </button>
+                  <button type="button" role="tab" id="tab-camera" aria-selected="false" class="pod-tab" data-tab="camera">
+                    Live Camera
+                  </button>
+                </div>
+                <button type="button" id="ai-status-pill" class="pod-ai-btn">
+                  <span id="ai-status-text">Enable AI Vision</span>
+                </button>
+              </div>
+
+              <div id="panel-upload" class="dropzone">
+                <div id="upload-scan-beam" class="scan-beam" hidden aria-hidden="true"></div>
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" x2="12" y1="3" y2="15" />
+                  </svg>
+                </div>
+                <h2 id="dropzone-title">Drop or Upload Any Product Photo</h2>
+                <p id="dropzone-subtitle">
+                  Paste screenshot with Ctrl+V or choose a photo from your device
+                </p>
+                <div class="dropzone-actions">
+                  <button type="button" id="choose-file-btn" class="btn-gold">
+                    <span id="choose-file-label">Choose Image ↗</span>
+                  </button>
+                  <button type="button" id="switch-camera-btn" class="btn-wine-outline">
+                    <span id="switch-camera-label">Open Camera</span>
+                  </button>
+                </div>
+                <input id="file-upload-input" type="file" accept="image/*" class="sr-only" aria-label="Upload product photo" />
+              </div>
+
+              <div id="panel-camera" class="camera-stage" hidden>
+                <div id="camera-fallback" class="camera-fallback" hidden>
+                  <p id="camera-error-msg">Camera permission denied or unavailable.</p>
+                  <div class="dropzone-actions">
+                    <button type="button" id="fallback-upload-btn" class="btn-gold">Upload Photo Instead</button>
+                    <button type="button" id="retry-camera-btn" class="btn-wine-outline">Retry</button>
+                  </div>
+                </div>
+                <div id="camera-viewfinder" class="camera-viewfinder">
+                  <video id="camera-video" autoplay playsinline muted class="camera-video"></video>
+                  <div class="viewfinder-reticle" aria-hidden="true">
+                    <span class="corner tl"></span><span class="corner tr"></span>
+                    <span class="corner bl"></span><span class="corner br"></span>
+                    <div class="scan-beam"></div>
+                  </div>
+                  <div class="camera-controls">
+                    <button type="button" id="flip-camera-btn" class="btn-icon-glass" aria-label="Switch camera">↻</button>
+                    <button type="button" id="capture-frame-btn" class="btn-gold">
+                      <span id="capture-btn-label">Snap &amp; Compare ↗</span>
+                    </button>
+                    <button type="button" id="close-camera-btn" class="btn-icon-glass" aria-label="Close camera">✕</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4-Column Trust Strip (Glint style) -->
+      <section class="trust-strip" aria-label="Key capabilities">
+        <div class="trust-inner">
+          <div class="trust-item">
+            <span class="trust-icon" aria-hidden="true">✦</span>
+            <span>Visual Photo &amp; Camera Scan</span>
+          </div>
+          <div class="trust-item">
+            <span class="trust-icon" aria-hidden="true">✦</span>
+            <span>Shoes · Clothes · Watches · Tech</span>
+          </div>
+          <div class="trust-item">
+            <span class="trust-icon" aria-hidden="true">✦</span>
+            <span>Lowest Price Always Pinned First</span>
+          </div>
+          <div class="trust-item">
+            <span class="trust-icon" aria-hidden="true">✦</span>
+            <span>Coupons &amp; Bank Discounts Included</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dynamic Active Product Comparison Dashboard (Split Showcase + All Apps Matrix) -->
+      <section id="results-shell" class="editorial-results" aria-label="Price comparison dashboard"></section>
+
+      <!-- Full-Width Deep Burgundy Editorial Banner -->
+      <section class="burgundy-promo-band" aria-label="Smart savings callout">
+        <div class="promo-inner">
+          <span class="hero-eyebrow">✦ NEVER OVERPAY AGAIN</span>
+          <h2>One scan for you. <span class="gold-text">Lowest price on top.</span></h2>
+          <p>Drop any product photo or type its name above — SnapDeals checks every major shopping app and ranks the cheapest option first.</p>
+          <a href="#scanner-hero" class="btn-gold">Scan a new product ↗</a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Warm Stone Editorial Footer -->
+    <footer class="editorial-footer">
+      <div class="footer-inner">
+        <div class="footer-brand-col">
+          <div class="brand-wordmark">
+            <span>snapdeals</span>
+            <span class="sparkle-burgundy" aria-hidden="true">✦</span>
+          </div>
+          <p>Python-powered visual product scanner &amp; Indian multi-app price comparator.</p>
+        </div>
+        <div class="footer-links-col">
+          <strong>Categories</strong>
+          <a href="#scanner-hero">Shoes &amp; Sliders</a>
+          <a href="#scanner-hero">Clothes &amp; Apparel</a>
+          <a href="#scanner-hero">Watches &amp; Bags</a>
+          <a href="#scanner-hero">Audio &amp; Electronics</a>
+        </div>
+        <div class="footer-links-col">
+          <strong>Apps Monitored</strong>
+          <span>Flipkart · Amazon.in · Myntra</span>
+          <span>AJIO · Meesho · Tata CLiQ</span>
+          <span>Nykaa Fashion · Croma · Reliance</span>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>SnapDeals (Python FastAPI + Pillow) • Always sorted lowest price first</span>
+      </div>
+    </footer>
+
+    <div id="toast-pill" class="toast-pill" role="status" aria-live="polite" hidden></div>
+
+    <!-- Native Settings Modal Dialog -->
+    <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-dialog-title">
+      <div class="dialog-header">
+        <h1 id="settings-dialog-title">SnapDeals Settings &amp; Alerts</h1>
+        <button type="button" id="close-settings-btn" class="btn-editorial-icon" aria-label="Close settings">✕</button>
+      </div>
+      <form id="settings-form" class="dialog-body">
+        <div class="setting-group">
+          <label for="gemini-api-key" class="setting-label">
+            Gemini API Key (AI Photo Recognition + Live Google Search Prices)
+          </label>
+          <p class="setting-help">
+            Free key from Google AI Studio (stored only in your browser or set <code>GEMINI_API_KEY</code> in <code>.env</code>).
+            {% if server_has_gemini %}<strong>Server .env key active.</strong>{% endif %}
+          </p>
+          <input id="gemini-api-key" type="password" class="dialog-input" placeholder="AIza..." autofocus />
+        </div>
+
+        <div class="setting-group">
+          <label for="serper-api-key" class="setting-label">
+            Serper.dev Key (Recommended — 2,500 Free Google Shopping India Prices)
+          </label>
+          <p class="setting-help">
+            Get a free key in 30s from <code>serper.dev</code> (Google login, no card needed) for live INR prices &amp; thumbnails (or set <code>SERPER_API_KEY</code> in <code>.env</code>).
+            {% if server_has_serper %}<strong>Server .env key active.</strong>{% endif %}
+          </p>
+          <input id="serper-api-key" type="password" class="dialog-input" placeholder="Paste free Serper.dev key..." />
+        </div>
+
+        <div class="setting-group">
+          <label for="serpapi-api-key" class="setting-label">
+            Optional SerpAPI Key (Google Shopping India Exact Prices)
+          </label>
+          <p class="setting-help">
+            Optional for structured Google Shopping India listings with thumbnails &amp; direct links (or set <code>SERPAPI_API_KEY</code> in <code>.env</code>).
+            {% if server_has_serpapi %}<strong>Server .env key active.</strong>{% endif %}
+          </p>
+          <input id="serpapi-api-key" type="password" class="dialog-input" placeholder="Optional SerpAPI key..." />
+        </div>
+
+        <div class="setting-group">
+          <label for="cloud-vision-api-key" class="setting-label">
+            Optional Cloud Vision Key (Exact Reverse-Image Web Detection)
+          </label>
+          <p class="setting-help">
+            Enables Google Lens-style reverse-image matching directly from uploaded photos (or set <code>CLOUD_VISION_API_KEY</code> in <code>.env</code>).
+            {% if server_has_cloud_vision %}<strong>Server .env key active.</strong>{% endif %}
+          </p>
+          <input id="cloud-vision-api-key" type="password" class="dialog-input" placeholder="Optional Cloud Vision key..." />
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label">Saved Price Drop Alerts (<span id="alerts-count-text">0</span>)</span>
+          <ul id="alerts-list" class="alerts-list"></ul>
+        </div>
+
+        <div class="dialog-footer">
+          <button type="button" id="cancel-settings-btn" class="btn-editorial-ghost">Cancel</button>
+          <button type="submit" class="btn-burgundy">Save Preferences</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script id="initial-payload" type="application/json">
+      {{ {
+        "server_has_gemini": server_has_gemini | default(false),
+        "server_has_serpapi": server_has_serpapi | default(false),
+        "server_has_serper": server_has_serper | default(false),
+        "server_has_cloud_vision": server_has_cloud_vision | default(false)
+      } | tojson }}
+    </script>
+    <script src="/static/app.js?v={{ asset_version | default('1') }}" defer></script>
+  </body>
+</html>

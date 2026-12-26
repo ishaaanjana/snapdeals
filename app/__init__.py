@@ -1,0 +1,1 @@
+"""SnapDeals Python package."""

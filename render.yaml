@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: snapdeals
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SERPAPI_API_KEY
+        sync: false
+      - key: SERPER_API_KEY
+        sync: false
+      - key: CLOUD_VISION_API_KEY
+        sync: false

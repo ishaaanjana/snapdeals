@@ -11,9 +11,3 @@ services:
         value: 3.12.8
       - key: GEMINI_API_KEY
         sync: false
-      - key: SERPAPI_API_KEY
-        sync: false
-      - key: SERPER_API_KEY
-        sync: false
-      - key: CLOUD_VISION_API_KEY
-        sync: false

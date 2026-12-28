@@ -63,6 +63,8 @@
   const quickSummaryText = document.getElementById('quick-summary-text');
   const settingsDialog = document.getElementById('settings-dialog');
   const fileInput = document.getElementById('file-upload-input');
+  const cameraCaptureInput = document.getElementById('camera-capture-input');
+  const mobileNavPopover = document.getElementById('mobile-nav-popover');
   const uploadPanel = document.getElementById('panel-upload');
   const uploadBeam = document.getElementById('upload-scan-beam');
   const cameraPanel = document.getElementById('panel-camera');
@@ -921,7 +923,11 @@
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: state.facingMode }, width: { ideal: 1280 } },
+        video: {
+          facingMode: { ideal: state.facingMode },
+          width: { ideal: 1280 },
+          height: { ideal: 960 },
+        },
         audio: false,
       });
       state.cameraStream = stream;
@@ -934,7 +940,8 @@
       if (cameraFallback) cameraFallback.hidden = false;
       if (cameraViewfinder) cameraViewfinder.hidden = true;
       if (cameraErrorMsg) {
-        cameraErrorMsg.textContent = 'Camera permission denied or unavailable. Upload a photo instead.';
+        cameraErrorMsg.textContent =
+          'Live viewfinder unavailable or permission denied. Tap "Use Phone Camera" to snap directly or upload a photo.';
       }
     }
   }
@@ -967,7 +974,7 @@
       }
       const img = new Image();
       img.onload = () => {
-        const maxSide = 1024;
+        const maxSide = 1200;
         const scale = Math.min(1, maxSide / Math.max(img.width || maxSide, img.height || maxSide));
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(img.width * scale));
@@ -978,7 +985,7 @@
           return;
         }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const compressedUrl = canvas.toDataURL('image/jpeg', 0.86);
+        const compressedUrl = canvas.toDataURL('image/jpeg', 0.85);
         void runScan({ source: 'upload', data_url: compressedUrl, file_name: file.name });
       };
       img.onerror = () => {
@@ -992,7 +999,7 @@
   function handleImageFile(file) {
     if (!file) return;
     const isImageType = file.type.startsWith('image/');
-    const isImageExt = /\.(jpe?g|png|webp|avif|gif|bmp|heic|jfif)$/i.test(file.name || '');
+    const isImageExt = /\.(jpe?g|png|webp|avif|gif|bmp|heic|heif|jfif)$/i.test(file.name || '');
     if (!isImageType && !isImageExt) return;
     resizeAndScanImage(file);
   }
@@ -1006,6 +1013,12 @@
 
   document.getElementById('choose-file-btn')?.addEventListener('click', () => {
     fileInput?.click();
+  });
+  document.getElementById('native-camera-btn')?.addEventListener('click', () => {
+    cameraCaptureInput?.click();
+  });
+  document.getElementById('fallback-native-camera-btn')?.addEventListener('click', () => {
+    cameraCaptureInput?.click();
   });
   document.getElementById('switch-camera-btn')?.addEventListener('click', () => {
     switchTab('camera');
@@ -1032,14 +1045,51 @@
     if (!ctx) return;
     ctx.drawImage(cameraVideo, 0, 0, canvas.width, canvas.height);
     const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+    stopCamera();
+    switchTab('upload');
     void runScan({ source: 'camera', data_url: dataUrl, file_name: 'camera-scan.jpg' });
   });
 
-  fileInput?.addEventListener('change', (e) => {
+  const handleFileInputChange = (e) => {
     const file = e.target.files?.[0];
     if (file) handleImageFile(file);
     e.target.value = '';
+  };
+
+  fileInput?.addEventListener('change', handleFileInputChange);
+  cameraCaptureInput?.addEventListener('change', handleFileInputChange);
+
+  document.getElementById('dock-snap-btn')?.addEventListener('click', () => {
+    cameraCaptureInput?.click();
   });
+  document.getElementById('dock-camera-btn')?.addEventListener('click', () => {
+    document.getElementById('scanner-hero')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    switchTab('camera');
+  });
+  document.getElementById('dock-upload-btn')?.addEventListener('click', () => {
+    fileInput?.click();
+  });
+  document.getElementById('dock-search-btn')?.addEventListener('click', () => {
+    const searchInput = document.getElementById('product-search-input');
+    searchInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    searchInput?.focus();
+  });
+
+  mobileNavPopover?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+      if (typeof mobileNavPopover.hidePopover === 'function') {
+        try {
+          mobileNavPopover.hidePopover();
+        } catch {
+          // ignore if not open
+        }
+      }
+    });
+  });
+
+  if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+    void import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
+  }
 
   uploadPanel?.addEventListener('dragover', (e) => {
     e.preventDefault();

@@ -2,7 +2,8 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#6a1b2b" />
     <title>snapdeals — Scan Anything &amp; Compare Lowest App Prices</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -34,6 +35,27 @@
         </nav>
 
         <div class="nav-right-actions">
+          <button
+            type="button"
+            id="mobile-menu-btn"
+            class="btn-editorial-ghost mobile-menu-btn"
+            popovertarget="mobile-nav-popover"
+            popovertargetaction="toggle"
+            aria-controls="mobile-nav-popover"
+            aria-label="Open navigation menu"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="4" x2="20" y1="6" y2="6" />
+              <line x1="4" x2="20" y1="12" y2="12" />
+              <line x1="4" x2="20" y1="18" y2="18" />
+            </svg>
+            <span>Menu</span>
+          </button>
+          <ul id="mobile-nav-popover" class="mobile-nav-popover" popover="auto" aria-label="Quick navigation">
+            <li><a href="#scanner-hero" class="mobile-nav-link">Scanner</a></li>
+            <li><a href="#results-shell" class="mobile-nav-link">Lowest deal</a></li>
+            <li><a href="#matrix-section" class="mobile-nav-link">All apps</a></li>
+          </ul>
           <button type="button" id="theme-toggle-btn" class="btn-editorial-icon" aria-label="Toggle theme">
             <span id="theme-icon" aria-hidden="true"></span>
           </button>
@@ -123,24 +145,29 @@
                 </div>
                 <h2 id="dropzone-title">Drop or Upload Any Product Photo</h2>
                 <p id="dropzone-subtitle">
-                  Paste screenshot with Ctrl+V or choose a photo from your device
+                  Choose a photo, take a picture with your phone camera, or paste a screenshot
                 </p>
                 <div class="dropzone-actions">
                   <button type="button" id="choose-file-btn" class="btn-gold">
                     <span id="choose-file-label">Choose Image ↗</span>
                   </button>
+                  <button type="button" id="native-camera-btn" class="btn-wine-outline">
+                    <span id="native-camera-label">Take Photo</span>
+                  </button>
                   <button type="button" id="switch-camera-btn" class="btn-wine-outline">
-                    <span id="switch-camera-label">Open Camera</span>
+                    <span id="switch-camera-label">Live Camera</span>
                   </button>
                 </div>
                 <input id="file-upload-input" type="file" accept="image/*" class="sr-only" aria-label="Upload product photo" />
+                <input id="camera-capture-input" type="file" accept="image/*" capture="environment" class="sr-only" aria-label="Take product photo with rear camera" />
               </div>
 
               <div id="panel-camera" class="camera-stage" hidden>
                 <div id="camera-fallback" class="camera-fallback" hidden>
                   <p id="camera-error-msg">Camera permission denied or unavailable.</p>
                   <div class="dropzone-actions">
-                    <button type="button" id="fallback-upload-btn" class="btn-gold">Upload Photo Instead</button>
+                    <button type="button" id="fallback-native-camera-btn" class="btn-gold">Use Phone Camera</button>
+                    <button type="button" id="fallback-upload-btn" class="btn-wine-outline">Upload Photo Instead</button>
                     <button type="button" id="retry-camera-btn" class="btn-wine-outline">Retry</button>
                   </div>
                 </div>
@@ -231,6 +258,42 @@
     </footer>
 
     <div id="toast-pill" class="toast-pill" role="status" aria-live="polite" hidden></div>
+
+    <!-- Thumb-Friendly Mobile Bottom Quick-Scan Dock -->
+    <nav id="mobile-bottom-dock" class="mobile-bottom-dock" aria-label="Mobile quick scan actions">
+      <button type="button" id="dock-snap-btn" class="dock-btn is-primary">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+          <circle cx="12" cy="13" r="3" />
+        </svg>
+        <span>Take Photo</span>
+      </button>
+      <button type="button" id="dock-camera-btn" class="dock-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+          <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+          <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+          <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span>Live Scan</span>
+      </button>
+      <button type="button" id="dock-upload-btn" class="dock-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" x2="12" y1="3" y2="15" />
+        </svg>
+        <span>Gallery</span>
+      </button>
+      <button type="button" id="dock-search-btn" class="dock-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <span>Search</span>
+      </button>
+    </nav>
 
     <!-- Native Settings Modal Dialog -->
     <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-dialog-title">

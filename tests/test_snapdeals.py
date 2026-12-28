@@ -735,6 +735,15 @@ class SnapDealsLiveTests(unittest.TestCase):
         self.assertIn("/static/app.js?v=", home_res.text)
         self.assertIn("/static/app.css?v=", home_res.text)
 
+    def test_mobile_scanner_controls_and_viewport_rendered(self) -> None:
+        home_res = self.client.get("/")
+        self.assertEqual(home_res.status_code, 200)
+        self.assertIn("viewport-fit=cover", home_res.text)
+        self.assertIn('id="camera-capture-input"', home_res.text)
+        self.assertIn('capture="environment"', home_res.text)
+        self.assertIn('id="mobile-bottom-dock"', home_res.text)
+        self.assertIn('id="mobile-nav-popover"', home_res.text)
+
 
 if __name__ == "__main__":
     unittest.main()

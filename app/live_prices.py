@@ -172,12 +172,28 @@ def is_direct_product_url(url: str, store_id: str = "") -> bool:
         "/categories",
         "/collection",
         "/collections",
+        "/emi-card/",
+        "/news/",
+        "/review/",
+        "/reviews/",
+        "/specs/",
+        "/specifications/",
+        "/price-in-india",
+        "/blog/",
+        "/article/",
+        "/compare/",
         "tbm=shop",
         "search?",
     )
     if any(m in f"{path}?{query}" for m in bad_markers):
         return False
-    if "amazon." in host and (path.startswith("/s") or "/b/" in path) and "/dp/" not in path and "/gp/product/" not in path:
+    if "amazon." in host and (
+        path == "/s"
+        or path.startswith("/s/")
+        or path.endswith("/s")
+        or "/b/" in path
+        or "k=" in query
+    ) and "/dp/" not in path and "/gp/product/" not in path and "/gp/aw/d/" not in path:
         return False
     if "flipkart." in host and "/p/" not in path and "pid=" not in query:
         return False
@@ -307,6 +323,19 @@ _ACCESSORY_NOISE_WORDS = (
     "shoe cover",
     "socks",
     "keychain",
+    "back cover",
+    "phone case",
+    "mobile cover",
+    "silicone case",
+    "flip cover",
+    "bumper case",
+    "tempered glass",
+    "screen guard",
+    "screen protector",
+    "camera lens protector",
+    "usb cable",
+    "charging cable",
+    "power adapter",
 )
 _COLOR_CANONICAL: Dict[str, str] = {
     "white": "white",
@@ -402,10 +431,18 @@ def _has_model_version_conflict(query: str, title: str) -> bool:
     """Reject clearly different model versions of the same line (e.g. Free Run 2 vs Free Run 5.0 / Free 2025)."""
     q_clean = re.sub(r"[+]+", " ", query.lower())
     t_clean = title.lower()
+    # iPhone X / iPhone 10 equivalence check (reject iPhone 11/12/13/14/15/16/XR/XS when searching iPhone 10/X)
+    if re.search(r"\biphone\s+(?:10|x)\b", q_clean) and "iphone" in t_clean:
+        if not re.search(r"\biphone\s+(?:10|x)\b", t_clean):
+            if re.search(r"\biphone\s+(?:\d{1,2}|xr|xs|se)\b", t_clean):
+                return True
+
     # Find <word> <version> in query, ignoring UK/US/EU size tokens
     pairs = re.findall(r"\b([a-z]{3,})\s+(\d{1,2}(?:\.\d)?)\b", q_clean)
     for word, ver in pairs:
         if word in {"size", "pack", "pair", "mens", "inch", "series"}:
+            continue
+        if word == "iphone" and ver == "10" and re.search(r"\biphone\s+x\b", t_clean):
             continue
         if word not in t_clean:
             continue
@@ -654,6 +691,8 @@ def normalize_live_offers(
 
         matched_title = str(entry.get("title") or query).strip()
         raw_url = str(entry.get("url") or "").strip()
+        if _is_tracker_url(raw_url) or _is_editorial_or_spec_listing(matched_title, raw_url):
+            continue
         if _listing_conflicts_with_query(matched_title, raw_url, query, colorway=colorway):
             continue
 
@@ -1187,12 +1226,55 @@ _TRACKER_DOMAINS = (
     "desidime.com",
     "gadgets360.com",
     "digit.in",
+    "bajajfinservmarkets.in",
+    "bajajfinserv.in",
+    "bajajmall.in",
+    "gsmarena.com",
+    "gizbot.com",
+    "beebom.com",
+    "fonearena.com",
+    "versus.com",
+    "kimovil.com",
+    "indiatoday.in",
+    "hindustantimes.com",
+    "timesofindia.com",
+    "indianexpress.com",
+    "livemint.com",
+    "moneycontrol.com",
+    "zeebiz.com",
 )
 
 
 def _is_tracker_url(url: str) -> bool:
     host = urlparse(url).netloc.lower() if url else ""
     return any(dom in host for dom in _TRACKER_DOMAINS)
+
+
+def _is_editorial_or_spec_listing(title: str, url: str = "") -> bool:
+    """Reject review, specification, EMI card, and price-guide articles that are not buyable retail listings."""
+    t_lower = (title or "").lower()
+    u_lower = (url or "").lower()
+    if any(
+        marker in t_lower
+        for marker in (
+            "specifications & review",
+            "specifications and review",
+            "specs & features",
+            "full specifications",
+            "full specs",
+            "features, price",
+            "review, specs",
+        )
+    ):
+        return True
+    if re.search(r"\bprice in india\s+20\d{2}\b", t_lower):
+        return True
+    if any(
+        seg in u_lower
+        for seg in ("/emi-card/", "/price-in-india", "/specifications", "/review/", "/news/", "/blog/")
+    ):
+        return True
+    return False
 
 
 _FALSE_COUPON_CODES = {
@@ -1290,7 +1372,7 @@ def _extract_inr_from_snippets_regex(query: str, snippets: List[Dict[str, str]])
     inr_pattern = re.compile(r"(?:₹|Rs\.?|INR)\s*([\d,]{2,7})", re.IGNORECASE)
     for row in snippets:
         url = row["url"]
-        if _is_tracker_url(url) or not is_direct_product_url(url):
+        if _is_tracker_url(url) or _is_editorial_or_spec_listing(row["title"], url) or not is_direct_product_url(url):
             continue
         raw_text = f"{row['title']} {row['snippet']}"
         cleaned_text = _strip_non_price_noise(raw_text)
@@ -1474,6 +1556,15 @@ def fetch_live_page_details(url: str) -> Dict[str, Any]:
             if m_amz_bank:
                 promo["bank_offer_text"] = re.sub(r"\s+", " ", m_amz_bank.group(1)).strip()[:58]
     out: Dict[str, Any] = {}
+    body_lower = text.lower()
+    if (
+        "schema.org/outofstock" in body_lower
+        or '"availability":"outofstock"' in body_lower.replace(" ", "")
+        or '"isavailable":false' in body_lower.replace(" ", "")
+        or "currently unavailable" in body_lower
+        or ">sold out<" in body_lower
+    ):
+        out["in_stock"] = False
     if price:
         out["price"] = price
     if mrp:
@@ -1608,7 +1699,13 @@ def fetch_live_prices_web_snippets(
                         continue
                     url = str(item.get("url") or "").strip()
                     u_key = _url_path_key(url)
-                    if u_key not in grounded_keys or _is_tracker_url(url) or not is_direct_product_url(url):
+                    item_title = str(item.get("title") or matched_name).strip()
+                    if (
+                        u_key not in grounded_keys
+                        or _is_tracker_url(url)
+                        or _is_editorial_or_spec_listing(item_title, url)
+                        or not is_direct_product_url(url)
+                    ):
                         continue
                     snippet_promo = _extract_coupon_and_bank_from_text(
                         snippet_by_key.get(u_key, ""), selling_price=price
@@ -1646,7 +1743,7 @@ def fetch_live_prices_web_snippets(
         if not details or not details.get("price") or r_key in seen_offer_keys:
             continue
         p_title = details.get("title") or row["title"] or matched_name
-        if _listing_conflicts_with_query(p_title, row["url"], query):
+        if _is_editorial_or_spec_listing(p_title, row["url"]) or _listing_conflicts_with_query(p_title, row["url"], query):
             continue
         store_dict = _resolve_store_dict("", row["url"])
         offers.append(
@@ -1656,14 +1753,14 @@ def fetch_live_prices_web_snippets(
                 "price": details["price"],
                 "mrp": details.get("mrp"),
                 "shipping_fee": 0,
-                "delivery_text": "Verified live on store",
+                "delivery_text": "Verified live on store" if details.get("in_stock", True) else "Out of stock on store",
                 "url": row["url"],
                 "thumbnail": details.get("image", ""),
                 "coupon_code": details.get("coupon_code"),
                 "coupon_discount": details.get("coupon_discount", 0),
                 "bank_offer_text": details.get("bank_offer_text"),
                 "bank_discount": details.get("bank_discount", 0),
-                "in_stock": True,
+                "in_stock": details.get("in_stock", True),
                 "cod_available": True,
             }
         )
@@ -1702,7 +1799,11 @@ def fetch_live_prices_web_snippets(
             o["price"] = details["price"]
             if details.get("mrp") and details["mrp"] >= details["price"]:
                 o["mrp"] = details["mrp"]
-            o["delivery_text"] = "Verified live on store"
+            if details.get("in_stock") is False:
+                o["in_stock"] = False
+                o["delivery_text"] = "Out of stock on store"
+            else:
+                o["delivery_text"] = "Verified live on store"
             o["is_page_verified"] = True
         else:
             o["delivery_text"] = "Web snippet • Check store"

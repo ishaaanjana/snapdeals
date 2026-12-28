@@ -750,6 +750,53 @@ class SnapDealsLiveTests(unittest.TestCase):
         self.assertNotIn("SerpAPI Key", home_res.text)
         self.assertNotIn("Cloud Vision Key", home_res.text)
 
+    def test_iphone_search_rejects_editorial_spec_pages_search_urls_and_uses_phone_artwork(self) -> None:
+        from app.scanner import _infer_category, _pick_artwork_variant
+
+        self.assertEqual(_infer_category("Apple iPhone X"), "Electronics")
+        self.assertEqual(_pick_artwork_variant("General", "Apple iPhone X"), "smartphone-pro")
+        self.assertEqual(_pick_artwork_variant("General", "Random Item"), "generic-deal")
+
+        self.assertFalse(is_direct_product_url("https://www.amazon.in/iphone-x/s?k=iphone+x", "amazon"))
+        self.assertTrue(is_direct_product_url("https://www.amazon.in/Apple-iPhone-Space-Grey-64GB/dp/B0711T2L8K", "amazon"))
+
+        raw = [
+            {
+                "store_name": "Bajajfinservmarkets",
+                "title": "iPhone X Price in India 2026 - Specifications & Review",
+                "price": 63630,
+                "url": "https://www.bajajfinservmarkets.in/emi-card/iphone-x-price-in-india",
+            },
+            {
+                "store_name": "Amazon.in",
+                "title": "Silicone Back Cover Case for iPhone X",
+                "price": 299,
+                "url": "https://www.amazon.in/dp/B09CASE123",
+            },
+            {
+                "store_name": "Croma",
+                "title": "iPhone X Refurbished (64 GB, Space Grey) Online - Croma",
+                "price": 25199,
+                "url": "https://www.croma.com/refurbished-apple-iphone-x-64gb-space-grey-/p/250954",
+            },
+        ]
+        offers, _ = normalize_live_offers(raw, query="iphone 10")
+        self.assertEqual(len(offers), 1)
+        self.assertEqual(offers[0]["store"]["id"], "croma")
+        self.assertEqual(offers[0]["effective_price"], 25199)
+
+        oos_cm = MagicMock()
+        oos_resp = MagicMock(status_code=200, headers={"content-type": "text/html"})
+        oos_resp.iter_bytes.return_value = [
+            b'<html><head><title>Apple iPhone X</title></head><body>'
+            b'"finalPrice":91900,"availability":"http://schema.org/OutOfStock"</body></html>'
+        ]
+        oos_cm.__enter__.return_value = oos_resp
+        with patch("app.live_prices.httpx.stream", return_value=oos_cm):
+            details = fetch_live_page_details("https://www.flipkart.com/apple-iphone-x/p/itm1")
+        self.assertEqual(details.get("price"), 91900)
+        self.assertIs(details.get("in_stock"), False)
+
 
 if __name__ == "__main__":
     unittest.main()

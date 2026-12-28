@@ -132,9 +132,108 @@ def decode_data_url(data_url: str) -> Tuple[bytes, str]:
     return raw, mime_type
 
 
+def _infer_category(product_name: str) -> str:
+    q = (product_name or "").lower()
+    if any(
+        w in q
+        for w in (
+            "iphone",
+            "phone",
+            "smartphone",
+            "galaxy",
+            "pixel",
+            "oneplus",
+            "redmi",
+            "xiaomi",
+            "realme",
+            "vivo",
+            "oppo",
+            "poco",
+            "iqoo",
+            "nothing phone",
+            "earbud",
+            "airpod",
+            "headphone",
+            "speaker",
+            "laptop",
+            "macbook",
+            "ipad",
+            "tablet",
+            "camera",
+            "smartwatch",
+            "tv",
+            "monitor",
+            "charger",
+        )
+    ):
+        return "Electronics"
+    if any(
+        w in q
+        for w in (
+            "shoe",
+            "sneaker",
+            "slider",
+            "sandal",
+            "slipper",
+            "flip flop",
+            "flip-flop",
+            "clog",
+            "crocs",
+            "boot",
+            "loafer",
+            "heel",
+            "jutti",
+        )
+    ):
+        return "Footwear"
+    if any(
+        w in q
+        for w in (
+            "shirt",
+            "t-shirt",
+            "tshirt",
+            "hoodie",
+            "jacket",
+            "jean",
+            "pant",
+            "trouser",
+            "kurta",
+            "saree",
+            "dress",
+            "top",
+            "sweatshirt",
+            "blazer",
+        )
+    ):
+        return "Clothing"
+    if any(w in q for w in ("watch", "glass", "aviator", "chasma", "bag", "backpack", "wallet", "belt")):
+        return "Accessories"
+    return "General"
+
+
 def _pick_artwork_variant(category: str, product_name: str) -> str:
     q = product_name.lower()
-    if category == "Clothing":
+    inferred = _infer_category(product_name) if (not category or category == "General") else category
+    if any(
+        w in q
+        for w in (
+            "iphone",
+            "smartphone",
+            "phone",
+            "galaxy",
+            "pixel",
+            "oneplus",
+            "redmi",
+            "realme",
+            "vivo",
+            "oppo",
+            "xiaomi",
+            "poco",
+            "iqoo",
+        )
+    ):
+        return "smartphone-pro"
+    if inferred == "Clothing":
         if "jean" in q or "pant" in q:
             return "jeans-indigo"
         if "hoodie" in q or "jacket" in q:
@@ -142,19 +241,19 @@ def _pick_artwork_variant(category: str, product_name: str) -> str:
         if "shirt" in q and "t-shirt" not in q and "tshirt" not in q:
             return "shirt-white"
         return "tshirt-navy"
-    if category == "Accessories":
+    if inferred == "Accessories":
         if "glass" in q or "aviator" in q or "chasma" in q:
             return "sunglasses-gold"
         if "bag" in q or "pack" in q:
             return "backpack-black"
         return "watch-gshock"
-    if category == "Electronics":
+    if inferred == "Electronics":
         if "earbud" in q or "airpod" in q or "pod" in q:
             return "earbuds-white"
         return "sony-xm5"
-    if category == "Footwear":
+    if inferred == "Footwear":
         return "af1-white"
-    return "backpack-black"
+    return "generic-deal"
 
 
 def identify_with_gemini_vision(
@@ -481,7 +580,7 @@ def run_live_scan(
             product = _build_live_product_payload(
                 name=clean_query,
                 brand="",
-                category="General",
+                category=_infer_category(clean_query),
                 colorway="Live Search",
                 search_query=clean_query,
                 resolved_mrp=None,
@@ -556,11 +655,16 @@ def run_live_scan(
 
         offers = enrich_offers_with_store_coupons(offers)
         matched_name = live.get("matched_name") or clean_query
-        thumb = live.get("thumbnail") or (pasted_info.get("thumbnail", "") if pasted_info else "")
+        inferred_cat = _infer_category(f"{matched_name} {clean_query}")
+        thumb = (
+            live.get("thumbnail")
+            or next((o.get("thumbnail") for o in offers if o.get("thumbnail")), "")
+            or (pasted_info.get("thumbnail", "") if pasted_info else "")
+        )
         product = _build_live_product_payload(
             name=matched_name,
             brand="",
-            category="General",
+            category=inferred_cat,
             colorway="Live Verified",
             search_query=clean_query,
             resolved_mrp=resolved_mrp,

@@ -154,6 +154,30 @@ def render_artwork_svg(variant: str, class_name: str = "") -> str:
             class_name,
         )
 
+    if variant == "smartphone-pro":
+        return _wrap_editorial_bg(
+            "phone", "#EAE4DB", "#DDD3C4",
+            '<ellipse cx="110" cy="137" rx="34" ry="5" fill="#360C18" opacity="0.16"/>'
+            '<rect x="76" y="18" width="68" height="114" rx="14" fill="#1A1618" stroke="#D4B26A" stroke-width="2"/>'
+            '<rect x="81" y="24" width="58" height="102" rx="10" fill="#2B111B"/>'
+            '<rect x="98" y="27" width="24" height="5" rx="2.5" fill="#141414"/>'
+            '<circle cx="101" cy="54" r="14" fill="#6A1B2B" opacity="0.72"/>'
+            '<path d="M110 42L113 51L122 54L113 57L110 66L107 57L98 54L107 51Z" fill="#D4B26A"/>'
+            '<rect x="92" y="88" width="36" height="6" rx="3" fill="#F8F4EE" opacity="0.85"/>'
+            '<rect x="98" y="99" width="24" height="5" rx="2.5" fill="#D4B26A" opacity="0.8"/>',
+            class_name,
+        )
+
+    if variant == "generic-deal":
+        return _wrap_editorial_bg(
+            "deal", "#EAE4DB", "#DDD3C4",
+            '<ellipse cx="110" cy="132" rx="44" ry="6" fill="#360C18" opacity="0.14"/>'
+            '<rect x="66" y="34" width="88" height="84" rx="14" fill="#6A1B2B" stroke="#D4B26A" stroke-width="2"/>'
+            '<path d="M66 58H154" stroke="#D4B26A" stroke-width="2" opacity="0.65"/>'
+            '<path d="M110 56L114 71L129 75L114 79L110 94L106 79L91 75L106 71Z" fill="#D4B26A"/>',
+            class_name,
+        )
+
     p = SHOE_PALETTES.get(variant, SHOE_PALETTES["af1-white"])
     return _wrap_editorial_bg(
         f"shoe-{variant}", p["bg1"], p["bg2"],

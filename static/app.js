@@ -277,7 +277,9 @@
     const maxPrice = Math.max(p.mrp || 1, ...offers.map((o) => o.effective_price), 1);
 
     if (quickSummaryText && lowest) {
-      quickSummaryText.textContent = `Lowest now: ${p.name} — ${lowest.effective_price_formatted} on ${lowest.store.name}`;
+      quickSummaryText.textContent = lowest.listing.in_stock
+        ? `Lowest now: ${p.name} — ${lowest.effective_price_formatted} on ${lowest.store.name}`
+        : `${p.name} is currently out of stock on ${lowest.store.name} — check other stores below`;
     }
 
     const existingAlert = state.alerts.find((a) => a.productId === p.id);
@@ -302,14 +304,17 @@
 
     const hasRealMrp = Boolean(p.mrp && lowest && p.mrp > lowest.effective_price && lowest.discount_percent_from_mrp > 0);
 
+    const winnerInStock = Boolean(lowest && lowest.listing.in_stock);
     const winnerHtml = lowest
       ? `<div class="split-winner-pane">
            <span class="eyebrow-burgundy">
              <span>✦</span>
              <span>${
-               isEstimated
-                 ? `#1 LOWEST EST. PRICE • ${escapeHtml(lowest.store.name.toUpperCase())}`
-                 : `#1 LOWEST LIVE PRICE • ${escapeHtml(lowest.store.name.toUpperCase())}`
+               !winnerInStock
+                 ? `CURRENTLY OUT OF STOCK • ${escapeHtml(lowest.store.name.toUpperCase())}`
+                 : isEstimated
+                   ? `#1 LOWEST EST. PRICE • ${escapeHtml(lowest.store.name.toUpperCase())}`
+                   : `#1 LOWEST LIVE PRICE • ${escapeHtml(lowest.store.name.toUpperCase())}`
              }</span>
            </span>
 
@@ -322,18 +327,20 @@
            </div>
 
            <div class="winner-price-stage">
-             <span class="price-editorial-huge">${lowest.effective_price_formatted}</span>
+             <span class="price-editorial-huge">${winnerInStock ? lowest.effective_price_formatted : 'Out of Stock'}</span>
              ${
-               lowest.coupon_discount > 0 && !lowest.is_store_coupon
-                 ? `<span class="mrp-strike">Listed <s>${escapeHtml(lowest.listed_price_formatted)}</s></span>`
-                 : ''
+               !winnerInStock
+                 ? `<span class="mrp-strike">Last listed ${escapeHtml(lowest.listed_price_formatted)}</span>`
+                 : lowest.coupon_discount > 0 && !lowest.is_store_coupon
+                   ? `<span class="mrp-strike">Listed <s>${escapeHtml(lowest.listed_price_formatted)}</s></span>`
+                   : ''
              }
-             ${hasRealMrp ? `<span class="mrp-strike">MRP <s>${p.mrp_formatted}</s></span>` : ''}
-             ${hasRealMrp ? `<span class="discount-editorial-tag">${lowest.discount_percent_from_mrp}% OFF</span>` : ''}
+             ${winnerInStock && hasRealMrp ? `<span class="mrp-strike">MRP <s>${p.mrp_formatted}</s></span>` : ''}
+             ${winnerInStock && hasRealMrp ? `<span class="discount-editorial-tag">${lowest.discount_percent_from_mrp}% OFF</span>` : ''}
            </div>
 
            ${
-             lowest.listing.coupon_code || lowest.coupon_discount > 0 || lowest.listing.bank_offer_text
+             winnerInStock && (lowest.listing.coupon_code || lowest.coupon_discount > 0 || lowest.listing.bank_offer_text)
                ? `<div class="winner-offers-row">
                     ${
                       lowest.listing.coupon_code
@@ -359,11 +366,13 @@
 
            <p class="savings-callout">
              ${
-               savingsVsNext > 0
-                 ? `Save ${formatInr(savingsVsNext)} compared to ${escapeHtml(secondLowest.store.name)}`
-                 : hasRealMrp
-                   ? `Save ${lowest.savings_vs_mrp_formatted} off listed MRP`
-                   : 'Verified live store listing — ranked lowest first'
+               !winnerInStock
+                 ? `Discontinued / out of stock on ${escapeHtml(lowest.store.name)} — check refurbished or store links below`
+                 : savingsVsNext > 0
+                   ? `Save ${formatInr(savingsVsNext)} compared to ${escapeHtml(secondLowest.store.name)}`
+                   : hasRealMrp
+                     ? `Save ${lowest.savings_vs_mrp_formatted} off listed MRP`
+                     : 'Verified live store listing — ranked lowest first'
              }
            </p>
 
@@ -902,7 +911,11 @@
 
       const top = data.offers?.[0];
       if (top && data.product) {
-        showToast(`Lowest: ${data.product.name} • ${top.effective_price_formatted} on ${top.store.name}`);
+        showToast(
+          top.listing?.in_stock === false
+            ? `${data.product.name} • Out of stock on ${top.store.name}`
+            : `Lowest: ${data.product.name} • ${top.effective_price_formatted} on ${top.store.name}`
+        );
       } else if (data.error) {
         showToast('Check scan notice');
       }

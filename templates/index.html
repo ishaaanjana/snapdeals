@@ -130,7 +130,7 @@
                   </button>
                 </div>
                 <button type="button" id="ai-status-pill" class="pod-ai-btn">
-                  <span id="ai-status-text">Enable AI Vision</span>
+                  <span id="ai-status-text">Live Visual AI</span>
                 </button>
               </div>
 
@@ -298,57 +298,85 @@
     <!-- Native Settings Modal Dialog -->
     <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-dialog-title">
       <div class="dialog-header">
-        <h1 id="settings-dialog-title">SnapDeals Settings &amp; Alerts</h1>
-        <button type="button" id="close-settings-btn" class="btn-editorial-icon" aria-label="Close settings">✕</button>
+        <h1 id="settings-dialog-title">Shopping Preferences &amp; Alerts</h1>
+        <button type="button" id="close-settings-btn" class="btn-editorial-icon" aria-label="Close preferences">✕</button>
       </div>
-      <form id="settings-form" class="dialog-body">
-        <div class="setting-group">
-          <label for="gemini-api-key" class="setting-label">
-            Gemini API Key (AI Photo Recognition + Live Google Search Prices)
-          </label>
-          <p class="setting-help">
-            Free key from Google AI Studio (stored only in your browser or set <code>GEMINI_API_KEY</code> in <code>.env</code>).
-            {% if server_has_gemini %}<strong>Server .env key active.</strong>{% endif %}
-          </p>
-          <input id="gemini-api-key" type="password" class="dialog-input" placeholder="AIza..." autofocus />
-        </div>
+      <form id="settings-form" class="dialog-body" aria-labelledby="settings-dialog-title">
+        <fieldset class="pref-fieldset">
+          <legend class="pref-legend">Default Scan Filters</legend>
+          <p class="setting-help">Automatically filter store offers whenever you scan a product.</p>
+          <div class="pref-chips-grid">
+            <label class="choice-chip">
+              <input type="checkbox" id="pref-instock" name="pref_instock" />
+              <span>In-Stock Only</span>
+            </label>
+            <label class="choice-chip">
+              <input type="checkbox" id="pref-freedelivery" name="pref_freedelivery" />
+              <span>Free Delivery</span>
+            </label>
+            <label class="choice-chip">
+              <input type="checkbox" id="pref-cod" name="pref_cod" />
+              <span>Cash on Delivery</span>
+            </label>
+          </div>
+        </fieldset>
 
-        <div class="setting-group">
-          <label for="serper-api-key" class="setting-label">
-            Serper.dev Key (Recommended — 2,500 Free Google Shopping India Prices)
-          </label>
-          <p class="setting-help">
-            Get a free key in 30s from <code>serper.dev</code> (Google login, no card needed) for live INR prices &amp; thumbnails (or set <code>SERPER_API_KEY</code> in <code>.env</code>).
-            {% if server_has_serper %}<strong>Server .env key active.</strong>{% endif %}
-          </p>
-          <input id="serper-api-key" type="password" class="dialog-input" placeholder="Paste free Serper.dev key..." />
-        </div>
+        <fieldset class="pref-fieldset">
+          <legend class="pref-legend">Your Bank Cards &amp; UPI (Highlight Offers)</legend>
+          <p class="setting-help">Select cards you own to highlight matching instant bank discounts.</p>
+          <div class="pref-chips-grid">
+            <label class="choice-chip">
+              <input type="checkbox" name="pref_cards" value="HDFC" />
+              <span>HDFC</span>
+            </label>
+            <label class="choice-chip">
+              <input type="checkbox" name="pref_cards" value="ICICI" />
+              <span>ICICI</span>
+            </label>
+            <label class="choice-chip">
+              <input type="checkbox" name="pref_cards" value="SBI" />
+              <span>SBI</span>
+            </label>
+            <label class="choice-chip">
+              <input type="checkbox" name="pref_cards" value="Axis" />
+              <span>Axis</span>
+            </label>
+            <label class="choice-chip">
+              <input type="checkbox" name="pref_cards" value="Kotak" />
+              <span>Kotak</span>
+            </label>
+            <label class="choice-chip">
+              <input type="checkbox" name="pref_cards" value="UPI" />
+              <span>UPI / RuPay</span>
+            </label>
+          </div>
+        </fieldset>
 
-        <div class="setting-group">
-          <label for="serpapi-api-key" class="setting-label">
-            Optional SerpAPI Key (Google Shopping India Exact Prices)
-          </label>
-          <p class="setting-help">
-            Optional for structured Google Shopping India listings with thumbnails &amp; direct links (or set <code>SERPAPI_API_KEY</code> in <code>.env</code>).
-            {% if server_has_serpapi %}<strong>Server .env key active.</strong>{% endif %}
-          </p>
-          <input id="serpapi-api-key" type="password" class="dialog-input" placeholder="Optional SerpAPI key..." />
-        </div>
-
-        <div class="setting-group">
-          <label for="cloud-vision-api-key" class="setting-label">
-            Optional Cloud Vision Key (Exact Reverse-Image Web Detection)
-          </label>
-          <p class="setting-help">
-            Enables Google Lens-style reverse-image matching directly from uploaded photos (or set <code>CLOUD_VISION_API_KEY</code> in <code>.env</code>).
-            {% if server_has_cloud_vision %}<strong>Server .env key active.</strong>{% endif %}
-          </p>
-          <input id="cloud-vision-api-key" type="password" class="dialog-input" placeholder="Optional Cloud Vision key..." />
-        </div>
+        <fieldset class="pref-fieldset">
+          <legend class="pref-legend">Appearance</legend>
+          <div class="lang-options">
+            <label class="choice-chip">
+              <input type="radio" name="pref_theme" value="light" />
+              <span>Light Ivory</span>
+            </label>
+            <label class="choice-chip">
+              <input type="radio" name="pref_theme" value="dark" />
+              <span>Dark Wine</span>
+            </label>
+          </div>
+        </fieldset>
 
         <div class="setting-group">
           <span class="setting-label">Saved Price Drop Alerts (<span id="alerts-count-text">0</span>)</span>
           <ul id="alerts-list" class="alerts-list"></ul>
+        </div>
+
+        <div class="setting-group">
+          <div class="pref-row-between">
+            <span class="setting-label">Recent Scans (<span id="recent-count-text">0</span>)</span>
+            <button type="button" id="clear-history-btn" class="btn-link-underline">Clear History</button>
+          </div>
+          <ul id="settings-recent-list" class="alerts-list"></ul>
         </div>
 
         <div class="dialog-footer">

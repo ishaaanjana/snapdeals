@@ -1,11 +1,9 @@
 (() => {
   const STORAGE = {
-    geminiKey: 'snapdeals_gemini_key',
-    serpapiKey: 'snapdeals_serpapi_key',
-    serperKey: 'snapdeals_serper_key',
-    cloudVisionKey: 'snapdeals_cloud_vision_key',
     theme: 'snapdeals_editorial_theme',
     alerts: 'snapdeals_price_alerts',
+    prefs: 'snapdeals_shopper_prefs',
+    recent: 'snapdeals_recent_scans',
   };
 
   const ICONS = {
@@ -16,6 +14,14 @@
   const initialData = JSON.parse(
     document.getElementById('initial-payload')?.textContent || '{}'
   );
+
+  const savedPrefs = (() => {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE.prefs) || '{}');
+    } catch {
+      return {};
+    }
+  })();
 
   const state = {
     status: 'idle', // idle | scanning | ok | needs_api_key | vision_failed | no_live_results | error
@@ -32,13 +38,10 @@
       used_gemini_ai: false,
       provider: '',
     },
-    inStockOnly: false,
-    freeDeliveryOnly: false,
-    codOnly: false,
-    geminiApiKey: localStorage.getItem(STORAGE.geminiKey) || '',
-    serpapiApiKey: localStorage.getItem(STORAGE.serpapiKey) || '',
-    serperApiKey: localStorage.getItem(STORAGE.serperKey) || '',
-    cloudVisionApiKey: localStorage.getItem(STORAGE.cloudVisionKey) || '',
+    inStockOnly: Boolean(savedPrefs.inStockOnly),
+    freeDeliveryOnly: Boolean(savedPrefs.freeDeliveryOnly),
+    codOnly: Boolean(savedPrefs.codOnly),
+    savedCards: Array.isArray(savedPrefs.savedCards) ? savedPrefs.savedCards : [],
     serverHasGemini: Boolean(initialData.server_has_gemini),
     serverHasSerpapi: Boolean(initialData.server_has_serpapi),
     serverHasSerper: Boolean(initialData.server_has_serper),
@@ -51,7 +54,14 @@
         return [];
       }
     })(),
-    recentScans: [],
+    recentScans: (() => {
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE.recent) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch {
+        return [];
+      }
+    })(),
     activeTab: 'upload',
     facingMode: 'environment',
     cameraStream: null,
@@ -100,12 +110,28 @@
   }
 
   function hasLiveVisionKey() {
-    return Boolean(
-      state.geminiApiKey.trim() ||
-      state.cloudVisionApiKey.trim() ||
-      state.serverHasGemini ||
-      state.serverHasCloudVision
+    return Boolean(state.serverHasGemini || state.serverHasCloudVision);
+  }
+
+  function matchingSavedCard(bankText) {
+    if (!bankText || !state.savedCards.length) return '';
+    const lower = String(bankText).toLowerCase();
+    return (
+      state.savedCards.find((card) => {
+        const key = String(card).toLowerCase();
+        if (key === 'upi') return lower.includes('upi') || lower.includes('rupay');
+        return lower.includes(key);
+      }) || ''
     );
+  }
+
+  function renderBankChipHtml(bankText) {
+    if (!bankText) return '';
+    const matched = matchingSavedCard(bankText);
+    if (matched) {
+      return `<span class="bank-chip is-card-match">✓ Your ${escapeHtml(matched)} Card: ${escapeHtml(bankText)}</span>`;
+    }
+    return `<span class="bank-chip">🏦 ${escapeHtml(bankText)}</span>`;
   }
 
   function applyTheme() {
@@ -121,7 +147,7 @@
     if (aiPill && aiText) {
       const hasKey = hasLiveVisionKey();
       aiPill.classList.toggle('is-connected', hasKey);
-      aiText.textContent = hasKey ? 'AI Vision Active' : 'Enable AI Vision';
+      aiText.textContent = hasKey ? 'Visual AI Ready' : 'Live Visual Scan';
     }
   }
 
@@ -214,11 +240,7 @@
             </form>
 
             <div class="split-cta-row">
-              ${
-                state.status === 'needs_api_key'
-                  ? '<button type="button" id="status-open-settings-btn" class="btn-gold">Add API Key in Settings ↗</button>'
-                  : ''
-              }
+              <button type="button" id="status-retry-photo-btn" class="btn-gold">Scan Another Photo ↗</button>
             </div>
 
             ${renderDirectLinksHtml()}
@@ -226,8 +248,8 @@
         </div>
       `;
 
-      document.getElementById('status-open-settings-btn')?.addEventListener('click', () => {
-        document.getElementById('open-settings-btn')?.click();
+      document.getElementById('status-retry-photo-btn')?.addEventListener('click', () => {
+        fileInput?.click();
       });
       document.getElementById('inline-fix-form')?.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -329,9 +351,7 @@
                           : ''
                     }
                     ${
-                      lowest.listing.bank_offer_text
-                        ? `<span class="bank-chip">🏦 ${escapeHtml(lowest.listing.bank_offer_text)}</span>`
-                        : ''
+                      renderBankChipHtml(lowest.listing.bank_offer_text)
                     }
                   </div>`
                : ''
@@ -369,12 +389,12 @@
            <p class="live-status-error">
              ${escapeHtml(
                state.errorMessage ||
-                 'Automatic live INR prices were unavailable for this item. Add a free Serper.dev Key in Settings for instant multi-store prices, or check each store below.'
+                 'Live multi-store prices were unavailable for this item right now. Try searching with the exact product name or check each store directly below.'
              )}
            </p>
            <div class="split-cta-row">
-             <button type="button" id="winner-open-settings-btn" class="btn-burgundy">
-               Add Free Serper Key ↗
+             <button type="button" id="winner-fix-name-btn" class="btn-burgundy">
+               Refine Product Name ↗
              </button>
              <a href="#matrix-section" class="btn-link-underline">
                View all stores below ↓
@@ -486,11 +506,7 @@
                          ? `<span class="coupon-chip" style="cursor:default">🎟 Coupon −${formatInr(offer.coupon_discount)}</span>`
                          : ''
                    }
-                   ${
-                     offer.listing.bank_offer_text
-                       ? `<span class="bank-chip">🏦 ${escapeHtml(offer.listing.bank_offer_text)}</span>`
-                       : ''
-                   }
+                   ${renderBankChipHtml(offer.listing.bank_offer_text)}
                  </div>`
               : ''
           }
@@ -689,9 +705,41 @@
     });
   }
 
+  function renderRecentHistoryList() {
+    const recentCountText = document.getElementById('recent-count-text');
+    const recentList = document.getElementById('settings-recent-list');
+    if (recentCountText) recentCountText.textContent = String(state.recentScans.length);
+    if (!recentList) return;
+
+    if (state.recentScans.length === 0) {
+      recentList.innerHTML = '<li class="setting-help">No scanned products yet. Upload a photo or search above.</li>';
+      return;
+    }
+
+    recentList.innerHTML = state.recentScans
+      .map(
+        (item) =>
+          `<li class="alert-item">
+             <div><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.category || 'Product')}</span></div>
+             <button type="button" class="btn-editorial-ghost" data-rescan-query="${escapeHtml(item.search_query || item.name)}">Re-scan ↗</button>
+           </li>`
+      )
+      .join('');
+
+    recentList.querySelectorAll('[data-rescan-query]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const q = btn.getAttribute('data-rescan-query');
+        settingsDialog?.close();
+        if (q) void runScan({ source: 'search', query_text: q });
+      });
+    });
+  }
+
   function bindResultHandlers() {
-    document.getElementById('winner-open-settings-btn')?.addEventListener('click', () => {
-      document.getElementById('open-settings-btn')?.click();
+    document.getElementById('winner-fix-name-btn')?.addEventListener('click', () => {
+      state.isEditingName = true;
+      renderResults();
+      document.getElementById('fix-product-input')?.focus();
     });
 
     document.getElementById('share-deal-btn')?.addEventListener('click', async () => {
@@ -798,9 +846,10 @@
   function pushRecent(product) {
     if (!product) return;
     state.recentScans = [
-      product,
+      { id: product.id, name: product.name, category: product.category, search_query: product.search_query },
       ...state.recentScans.filter((x) => x.id !== product.id),
-    ].slice(0, 5);
+    ].slice(0, 6);
+    localStorage.setItem(STORAGE.recent, JSON.stringify(state.recentScans));
   }
 
   async function runScan(payload, scrollToResult = true) {
@@ -824,10 +873,6 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...payload,
-          gemini_api_key: state.geminiApiKey,
-          serpapi_api_key: state.serpapiApiKey,
-          serper_api_key: state.serperApiKey,
-          cloud_vision_api_key: state.cloudVisionApiKey,
           in_stock_only: state.inStockOnly,
           free_delivery_only: state.freeDeliveryOnly,
           cod_only: state.codOnly,
@@ -859,7 +904,7 @@
       if (top && data.product) {
         showToast(`Lowest: ${data.product.name} • ${top.effective_price_formatted} on ${top.store.name}`);
       } else if (data.error) {
-        showToast(data.status === 'needs_api_key' ? 'Add API key in Settings for live prices' : 'Check scan notice');
+        showToast('Check scan notice');
       }
     } catch (err) {
       state.status = 'error';
@@ -1131,41 +1176,65 @@
   });
 
   const openSettings = () => {
-    const keyInput = document.getElementById('gemini-api-key');
-    const serperInput = document.getElementById('serper-api-key');
-    const serpInput = document.getElementById('serpapi-api-key');
-    const cvInput = document.getElementById('cloud-vision-api-key');
-    if (keyInput) keyInput.value = state.geminiApiKey;
-    if (serperInput) serperInput.value = state.serperApiKey;
-    if (serpInput) serpInput.value = state.serpapiApiKey;
-    if (cvInput) cvInput.value = state.cloudVisionApiKey;
+    const prefInStock = document.getElementById('pref-instock');
+    const prefFreeDelivery = document.getElementById('pref-freedelivery');
+    const prefCod = document.getElementById('pref-cod');
+    if (prefInStock) prefInStock.checked = state.inStockOnly;
+    if (prefFreeDelivery) prefFreeDelivery.checked = state.freeDeliveryOnly;
+    if (prefCod) prefCod.checked = state.codOnly;
+
+    document.querySelectorAll('input[name="pref_cards"]').forEach((box) => {
+      box.checked = state.savedCards.includes(box.value);
+    });
+    document.querySelectorAll('input[name="pref_theme"]').forEach((radio) => {
+      radio.checked = radio.value === state.theme;
+    });
+
     renderAlertsList();
+    renderRecentHistoryList();
     settingsDialog?.showModal();
   };
 
   document.getElementById('open-settings-btn')?.addEventListener('click', openSettings);
-  document.getElementById('ai-status-pill')?.addEventListener('click', openSettings);
+  document.getElementById('ai-status-pill')?.addEventListener('click', () => {
+    showToast('Visual AI is ready — snap or upload any product photo!');
+  });
   document.getElementById('close-settings-btn')?.addEventListener('click', () => {
     settingsDialog?.close();
   });
   document.getElementById('cancel-settings-btn')?.addEventListener('click', () => {
     settingsDialog?.close();
   });
+  document.getElementById('clear-history-btn')?.addEventListener('click', () => {
+    state.recentScans = [];
+    localStorage.setItem(STORAGE.recent, '[]');
+    renderRecentHistoryList();
+    renderResults();
+    showToast('Recent scan history cleared');
+  });
 
   document.getElementById('settings-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const keyVal = document.getElementById('gemini-api-key')?.value?.trim() || '';
-    const serperVal = document.getElementById('serper-api-key')?.value?.trim() || '';
-    const serpVal = document.getElementById('serpapi-api-key')?.value?.trim() || '';
-    const cvVal = document.getElementById('cloud-vision-api-key')?.value?.trim() || '';
-    state.geminiApiKey = keyVal;
-    state.serperApiKey = serperVal;
-    state.serpapiApiKey = serpVal;
-    state.cloudVisionApiKey = cvVal;
-    localStorage.setItem(STORAGE.geminiKey, state.geminiApiKey);
-    localStorage.setItem(STORAGE.serperKey, state.serperApiKey);
-    localStorage.setItem(STORAGE.serpapiKey, state.serpapiApiKey);
-    localStorage.setItem(STORAGE.cloudVisionKey, state.cloudVisionApiKey);
+    state.inStockOnly = Boolean(document.getElementById('pref-instock')?.checked);
+    state.freeDeliveryOnly = Boolean(document.getElementById('pref-freedelivery')?.checked);
+    state.codOnly = Boolean(document.getElementById('pref-cod')?.checked);
+    state.savedCards = Array.from(document.querySelectorAll('input[name="pref_cards"]:checked')).map(
+      (el) => el.value
+    );
+    const selectedTheme = document.querySelector('input[name="pref_theme"]:checked')?.value;
+    if (selectedTheme === 'dark' || selectedTheme === 'light') {
+      state.theme = selectedTheme;
+      applyTheme();
+    }
+    localStorage.setItem(
+      STORAGE.prefs,
+      JSON.stringify({
+        inStockOnly: state.inStockOnly,
+        freeDeliveryOnly: state.freeDeliveryOnly,
+        codOnly: state.codOnly,
+        savedCards: state.savedCards,
+      })
+    );
     updateAiStatusBadge();
     renderResults();
     settingsDialog?.close();

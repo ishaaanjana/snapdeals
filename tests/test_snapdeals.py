@@ -743,6 +743,12 @@ class SnapDealsLiveTests(unittest.TestCase):
         self.assertIn('capture="environment"', home_res.text)
         self.assertIn('id="mobile-bottom-dock"', home_res.text)
         self.assertIn('id="mobile-nav-popover"', home_res.text)
+        self.assertIn("Shopping Preferences", home_res.text)
+        self.assertIn('name="pref_cards"', home_res.text)
+        self.assertNotIn("Gemini API Key", home_res.text)
+        self.assertNotIn("Serper.dev Key", home_res.text)
+        self.assertNotIn("SerpAPI Key", home_res.text)
+        self.assertNotIn("Cloud Vision Key", home_res.text)
 
 
 if __name__ == "__main__":
